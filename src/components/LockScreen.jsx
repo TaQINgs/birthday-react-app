@@ -38,7 +38,7 @@ export default function LockScreen({ onUnlock }) {
       if (newInput === CONFIG.PASSCODE) {
         setInput(newInput)
         setStatus('success')
-        setStatusMsg('Opening... 💕')
+        setStatusMsg('Selamat Datang Sayang... 💕')
         setTimeout(() => onUnlock(), 1800)
       } else {
         setInput(newInput)
@@ -62,7 +62,7 @@ export default function LockScreen({ onUnlock }) {
         <span className="heart-lock">💗</span>
       </div>
 
-      <p className="lock-title">Masukkan Password</p>
+      <p className="lock-title">Hint: Our First Date</p>
 
       {/* Passcode boxes */}
       <div className={`passcode-display ${status === 'error' ? 'shake' : ''}`}>

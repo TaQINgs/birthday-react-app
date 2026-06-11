@@ -4,7 +4,8 @@ import { CONFIG } from '../config'
 // Heart shape positions (normalized -1..1, then scaled)
 function getHeartPoints(n) {
   const points = []
-  for (let i = 0; i < n; i++) {
+  // for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n * 1.2; i++) {
     const t = (i / n) * 2 * Math.PI
     const x = 16 * Math.pow(Math.sin(t), 3)
     const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
@@ -36,10 +37,10 @@ export default function FireworksPage({ onComplete }) {
     // Firework class
     class Firework {
       constructor(delay) {
-        this.x = canvas.width * (0.3 + Math.random() * 0.4)
+        this.x = Math.random() * canvas.width
         this.y = canvas.height
         this.targetY = canvas.height * (0.2 + Math.random() * 0.3)
-        this.speed = 8 + Math.random() * 5
+        this.speed = 3 + Math.random() * 9
         this.color = `hsl(${Math.random() * 60 + 330}, 100%, 70%)`
         this.trail = []
         this.exploded = false
@@ -68,7 +69,10 @@ export default function FireworksPage({ onComplete }) {
 
       explode() {
         this.exploded = true
-        const count = 40 + Math.floor(Math.random() * 20)
+        const count = 100 + Math.floor(Math.random() * 80)
+        // const count = Math.random() < 0.3
+        //   ? 180
+        //   : 80 + Math.floor(Math.random() * 40)
         for (let i = 0; i < count; i++) {
           const angle = (i / count) * Math.PI * 2
           const speed = Math.random() * 5 + 2
@@ -99,8 +103,17 @@ export default function FireworksPage({ onComplete }) {
     }
 
     // Launch fireworks in waves
-    const delays = [0, 30, 60, 90, 120, 150]
-    delays.forEach(d => fireworks.push(new Firework(d)))
+    const delays = []
+
+    // for (let i = 0; i < 20; i++) {
+    //   delays.push(i * 15)
+    // }
+
+    // delays.forEach(d => fireworks.push(new Firework(d)))
+
+    for (let i = 0; i < 30; i++) {
+      fireworks.push(new Firework(i * 10))
+    }
 
     let allExploded = false
     let showHeartTimer = null
@@ -167,18 +180,36 @@ export default function FireworksPage({ onComplete }) {
   }, [animDone, onComplete])
 
   const heartPoints = getHeartPoints(photos.length)
-  const scale = Math.min(window.innerWidth, window.innerHeight) * 0.013
+  // const scale = Math.min(window.innerWidth, window.innerHeight) * 0.02
+  const screenWidth = window.innerWidth
+
+  const scale =
+    screenWidth < 768
+      ? 0.019 * Math.min(window.innerWidth, window.innerHeight)
+      : screenWidth < 1024
+        ? 0.01 * Math.min(window.innerWidth, window.innerHeight)
+        : 0.01 * Math.min(window.innerWidth, window.innerHeight)
   const cx = 50, cy = 50 // percent
+
 
   return (
     <div className="fireworks-page">
-      <canvas ref={canvasRef} className="fireworks-canvas" />
+      <canvas
+        ref={canvasRef}
+        className={`fireworks-canvas ${showHeart ? 'hide-fireworks' : ''}`}
+      />
 
       <div className={`love-heart-display ${showHeart ? 'visible' : ''}`}>
         <div className="heart-photo-container">
           {showHeart && photos.map((src, i) => {
             const pt = heartPoints[i]
-            const size = 36 + (i % 3) * 8
+            // const size = 36 + (i % 3) * 8
+            const size =
+              photos.length > 40
+                ? 24
+                : photos.length > 25
+                  ? 30
+                  : 40
             return (
               <div
                 key={i}
@@ -186,8 +217,8 @@ export default function FireworksPage({ onComplete }) {
                 style={{
                   width: size,
                   height: size,
-                  left: `calc(50% + ${pt.x * scale * 1.4}px - ${size / 2}px)`,
-                  top: `calc(50% + ${pt.y * scale * 1.1}px - ${size / 2}px)`,
+                  left: `calc(50% + ${pt.x * scale * 1.3}px - ${size / 2}px)`,
+                  top: `calc(50% + ${pt.y * scale * 1.4}px - ${size / 2}px)`,
                   '--delay': `${i * 0.08}s`,
                 }}
               >

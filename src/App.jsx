@@ -29,7 +29,7 @@ export default function App() {
     // Start audio
     if (audioRef.current) {
       audioRef.current.volume = 0.5
-      audioRef.current.play().catch(() => {})
+      audioRef.current.play().catch(() => { })
     }
     goTo('fireworks', 800)
   }, [goTo])
@@ -74,7 +74,15 @@ export default function App() {
     }
   }
 
-  const showMusicBtn = page !== 'lock' && page !== 'fireworks'
+  useEffect(() => {
+    if (page === 'letter') {
+      if (audioRef.current) {
+        audioRef.current.pause()
+      }
+    }
+  }, [page])
+
+  const showMusicBtn = page !== 'lock' && page !== 'fireworks' && page !== 'letter'
 
   return (
     <>
@@ -85,7 +93,7 @@ export default function App() {
       <audio
         ref={audioRef}
         loop
-        src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+        src=" "
       />
 
       {/* Music toggle button */}

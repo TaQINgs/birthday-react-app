@@ -1,22 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { CONFIG } from '../config'
 
-function PhotoCard({ photo, index }) {
-  const [revealed, setRevealed] = useState(false)
-  const startX = useRef(null)
-
-  const handlePointerDown = (e) => {
-    startX.current = e.touches ? e.touches[0].clientX : e.clientX
-  }
-
-  const handlePointerUp = (e) => {
-    const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX
-    const diff = Math.abs((startX.current || 0) - endX)
-    if (diff > 20 || !revealed) {
-      setRevealed(true)
-    }
-  }
-
+function PhotoCard({ photo, index, onClick }) {
   return (
     <div
       className="photo-card"
@@ -24,17 +9,205 @@ function PhotoCard({ photo, index }) {
         transform: `rotate(${(index % 2 === 0 ? 1 : -1) * (index * 1.5 + 1.5)}deg)`,
         animationDelay: `${index * 0.15}s`,
       }}
-      onMouseDown={handlePointerDown}
-      onMouseUp={handlePointerUp}
-      onTouchStart={handlePointerDown}
-      onTouchEnd={handlePointerUp}
-      title="Klik atau geser untuk lihat foto!"
+      onClick={onClick}
+      title="Klik untuk buka foto! 💖"
     >
-      <img src={photo.src} alt={photo.caption} draggable={false} />
-      <div className={`photo-card-overlay ${revealed ? 'hidden' : ''}`}>
-        <span className="swipe-hint">👆 Tap / Geser<br />untuk lihat</span>
+      <div className="photo-card-img-wrapper">
+        <img src={photo.src} alt={photo.caption} className="photo-card-img-blur" draggable={false} />
+        <div className="photo-card-lock-overlay">
+          <span className="lock-icon">🔒</span>
+          <span className="click-hint">Buka Foto</span>
+        </div>
       </div>
       <div className="photo-card-caption">{photo.caption}</div>
+    </div>
+  )
+}
+
+function ScratchModal({ photo, onClose }) {
+  const canvasRef = useRef(null)
+  const isDrawing = useRef(false)
+  const lastX = useRef(0)
+  const lastY = useRef(0)
+  const [scratchedPercent, setScratchedPercent] = useState(0)
+  const [isFullyRevealed, setIsFullyRevealed] = useState(false)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const initCanvas = () => {
+      const rect = canvas.getBoundingClientRect()
+      canvas.width = rect.width
+      canvas.height = rect.height
+
+      // Fill canvas with silver/gray texture
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height)
+      grad.addColorStop(0, '#d8d8d8')
+      grad.addColorStop(0.5, '#b0b0b0')
+      grad.addColorStop(1, '#8e8e8e')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+      // Add noise speckles
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
+      for (let i = 0; i < 150; i++) {
+        ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 2, 2)
+      }
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)'
+      for (let i = 0; i < 150; i++) {
+        ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 2, 2)
+      }
+
+      // Add Scratch Text
+      ctx.fillStyle = '#4a0e2a'
+      ctx.font = 'bold 15px Outfit, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('Gosok di sini! ✨', canvas.width / 2, canvas.height / 2)
+
+      // Ensure composite is source-over initially
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
+    const timer = setTimeout(initCanvas, 150)
+
+    window.addEventListener('resize', initCanvas)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('resize', initCanvas)
+    }
+  }, [])
+
+  const getCoordinates = (e) => {
+    const canvas = canvasRef.current
+    if (!canvas) return null
+
+    const rect = canvas.getBoundingClientRect()
+    let clientX, clientY
+
+    if (e.touches && e.touches.length > 0) {
+      clientX = e.touches[0].clientX
+      clientY = e.touches[0].clientY
+    } else if (e.changedTouches && e.changedTouches.length > 0) {
+      clientX = e.changedTouches[0].clientX
+      clientY = e.changedTouches[0].clientY
+    } else {
+      clientX = e.clientX
+      clientY = e.clientY
+    }
+
+    return {
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height,
+    }
+  }
+
+  const scratch = (x1, y1, x2, y2) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.lineWidth = 36
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+
+    checkProgress()
+  }
+
+  const checkProgress = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const width = canvas.width
+    const height = canvas.height
+    const imgData = ctx.getImageData(0, 0, width, height)
+    const pixels = imgData.data
+    let clearedCount = 0
+    const step = 32
+
+    let totalSampled = 0
+    for (let i = 3; i < pixels.length; i += 4 * step) {
+      totalSampled++
+      if (pixels[i] === 0) {
+        clearedCount++
+      }
+    }
+
+    const percent = (clearedCount / totalSampled) * 100
+    setScratchedPercent(percent)
+
+    if (percent > 65) {
+      setIsFullyRevealed(true)
+    }
+  }
+
+  const handleStart = (e) => {
+    isDrawing.current = true
+    const coords = getCoordinates(e)
+    if (coords) {
+      lastX.current = coords.x
+      lastY.current = coords.y
+    }
+  }
+
+  const handleMove = (e) => {
+    if (!isDrawing.current) return
+    // Prevent screen scroll/bounce on touch devices while scratching
+    if (e.cancelable) {
+      e.preventDefault()
+    }
+    const coords = getCoordinates(e)
+    if (coords) {
+      scratch(lastX.current, lastY.current, coords.x, coords.y)
+      lastX.current = coords.x
+      lastY.current = coords.y
+    }
+  }
+
+  const handleEnd = () => {
+    isDrawing.current = false
+  }
+
+  return (
+    <div className="scratch-modal-overlay" onClick={onClose}>
+      <div className="scratch-modal-card" onClick={(e) => e.stopPropagation()}>
+        <button className="scratch-close-btn" onClick={onClose} aria-label="Tutup">
+          &times;
+        </button>
+        <div className="scratch-photo-wrapper">
+          <img src={photo.src} alt={photo.caption} draggable={false} />
+          {!isFullyRevealed && (
+            <canvas
+              ref={canvasRef}
+              className="scratch-canvas"
+              onMouseDown={handleStart}
+              onMouseMove={handleMove}
+              onMouseUp={handleEnd}
+              onMouseLeave={handleEnd}
+              onTouchStart={handleStart}
+              onTouchMove={handleMove}
+              onTouchEnd={handleEnd}
+            />
+          )}
+        </div>
+        <div className="scratch-caption">{photo.caption}</div>
+        {isFullyRevealed && (
+          <div className="scratch-success-badge">Revealed! ❤️</div>
+        )}
+      </div>
     </div>
   )
 }
@@ -42,7 +215,7 @@ function PhotoCard({ photo, index }) {
 export default function LetterPage() {
   const [displayedText, setDisplayedText] = useState('')
   const [showSig, setShowSig] = useState(false)
-  const [showYT, setShowYT] = useState(false)
+  const [activePhoto, setActivePhoto] = useState(null)
   const fullText = CONFIG.LOVE_LETTER
   const indexRef = useRef(0)
 
@@ -55,14 +228,13 @@ export default function LetterPage() {
       } else {
         clearInterval(timer)
         setShowSig(true)
-        setTimeout(() => setShowYT(true), 800)
       }
     }, speed)
     return () => clearInterval(timer)
   }, [])
 
   return (
-    <div className="letter-page">
+    <div className={`letter-page ${showSig ? 'typing-done' : ''}`}>
       <div className="letter-content-grid">
 
         {/* Flower Bouquet */}
@@ -86,26 +258,37 @@ export default function LetterPage() {
         </div>
 
         {/* YouTube Embed */}
-        {showYT && (
-          <div className="youtube-section">
-            <div className="yt-label">🎵 Lagu Kita</div>
-            <iframe
-              src={CONFIG.YOUTUBE_URL}
-              title="Song for you"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-        )}
+        <div className="youtube-section">
+          <div className="yt-label">🎵 Lagu Kita</div>
+          <iframe
+            src={CONFIG.YOUTUBE_URL}
+            title="Song for you"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
 
         {/* Photo Cards */}
         <div className="photo-cards-row">
           {CONFIG.PHOTOS.map((photo, i) => (
-            <PhotoCard key={i} photo={photo} index={i} />
+            <PhotoCard
+              key={i}
+              photo={photo}
+              index={i}
+              onClick={() => setActivePhoto(photo)}
+            />
           ))}
         </div>
 
       </div>
+
+      {/* Scratch Popup Modal */}
+      {activePhoto && (
+        <ScratchModal
+          photo={activePhoto}
+          onClose={() => setActivePhoto(null)}
+        />
+      )}
     </div>
   )
 }
