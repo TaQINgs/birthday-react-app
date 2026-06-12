@@ -93,7 +93,7 @@ export default function App() {
       <audio
         ref={audioRef}
         loop
-        src=" "
+        src="/music.mp3"
       />
 
       {/* Music toggle button */}

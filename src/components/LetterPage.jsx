@@ -1,36 +1,38 @@
 import { useState, useEffect, useRef } from 'react'
 import { CONFIG } from '../config'
 
-function PhotoCard({ photo, index, onClick }) {
+function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
   return (
     <div
-      className="photo-card"
+      className={`photo-card ${unlocked ? 'photo-card--unlocked' : ''} ${unlocking ? 'photo-card--unlocking' : ''}`}
       style={{
         transform: `rotate(${(index % 2 === 0 ? 1 : -1) * (index * 1.5 + 1.5)}deg)`,
         animationDelay: `${index * 0.15}s`,
       }}
-      onClick={onClick}
-      title="Klik untuk buka foto! 💖"
+      onClick={unlocked ? undefined : onClick}
+      title={unlocked ? photo.caption : 'Klik untuk buka foto! 💖'}
     >
       <div className="photo-card-img-wrapper">
         <img src={photo.src} alt={photo.caption} className="photo-card-img-blur" draggable={false} />
-        <div className="photo-card-lock-overlay">
-          <span className="lock-icon">🔒</span>
-          <span className="click-hint">Buka Foto</span>
-        </div>
+        {!unlocked && (
+          <div className={`photo-card-lock-overlay ${unlocking ? 'lock-overlay--unlocking' : ''}`}>
+            <span className="lock-icon">{unlocking ? '🔓' : '🔒'}</span>
+            {!unlocking && <span className="click-hint">Buka Foto</span>}
+          </div>
+        )}
       </div>
       <div className="photo-card-caption">{photo.caption}</div>
     </div>
   )
 }
 
-function ScratchModal({ photo, onClose }) {
+function ScratchModal({ photo, onClose, onRevealed }) {
   const canvasRef = useRef(null)
   const isDrawing = useRef(false)
   const lastX = useRef(0)
   const lastY = useRef(0)
-  const [scratchedPercent, setScratchedPercent] = useState(0)
   const [isFullyRevealed, setIsFullyRevealed] = useState(false)
+  const hasNotified = useRef(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -81,6 +83,14 @@ function ScratchModal({ photo, onClose }) {
       window.removeEventListener('resize', initCanvas)
     }
   }, [])
+
+  // Notify parent once when fully revealed
+  useEffect(() => {
+    if (isFullyRevealed && !hasNotified.current) {
+      hasNotified.current = true
+      onRevealed()
+    }
+  }, [isFullyRevealed, onRevealed])
 
   const getCoordinates = (e) => {
     const canvas = canvasRef.current
@@ -147,7 +157,6 @@ function ScratchModal({ photo, onClose }) {
     }
 
     const percent = (clearedCount / totalSampled) * 100
-    setScratchedPercent(percent)
 
     if (percent > 65) {
       setIsFullyRevealed(true)
@@ -215,7 +224,11 @@ function ScratchModal({ photo, onClose }) {
 export default function LetterPage() {
   const [displayedText, setDisplayedText] = useState('')
   const [showSig, setShowSig] = useState(false)
-  const [activePhoto, setActivePhoto] = useState(null)
+  const [activePhotoIndex, setActivePhotoIndex] = useState(null)
+  // Track which photo indices have been fully scratched in the modal
+  const [revealedIndices, setRevealedIndices] = useState(new Set())
+  // Track which photo index is currently playing the unlock animation
+  const [unlockingIndex, setUnlockingIndex] = useState(null)
   const fullText = CONFIG.LOVE_LETTER
   const indexRef = useRef(0)
 
@@ -232,6 +245,28 @@ export default function LetterPage() {
     }, speed)
     return () => clearInterval(timer)
   }, [])
+
+  const handleCloseModal = () => {
+    const closingIndex = activePhotoIndex
+    const wasRevealed = revealedIndices.has(closingIndex)
+
+    setActivePhotoIndex(null)
+
+    // If the photo was scratched to completion, play the unlock animation
+    if (wasRevealed) {
+      setUnlockingIndex(closingIndex)
+      // After the animation finishes (~1.2s), clear the unlocking state
+      setTimeout(() => {
+        setUnlockingIndex(null)
+      }, 1200)
+    }
+  }
+
+  const handleRevealed = () => {
+    if (activePhotoIndex !== null) {
+      setRevealedIndices(prev => new Set(prev).add(activePhotoIndex))
+    }
+  }
 
   return (
     <div className={`letter-page ${showSig ? 'typing-done' : ''}`}>
@@ -275,7 +310,9 @@ export default function LetterPage() {
               key={i}
               photo={photo}
               index={i}
-              onClick={() => setActivePhoto(photo)}
+              unlocked={revealedIndices.has(i) && unlockingIndex !== i}
+              unlocking={unlockingIndex === i}
+              onClick={() => setActivePhotoIndex(i)}
             />
           ))}
         </div>
@@ -283,12 +320,14 @@ export default function LetterPage() {
       </div>
 
       {/* Scratch Popup Modal */}
-      {activePhoto && (
+      {activePhotoIndex !== null && (
         <ScratchModal
-          photo={activePhoto}
-          onClose={() => setActivePhoto(null)}
+          photo={CONFIG.PHOTOS[activePhotoIndex]}
+          onClose={handleCloseModal}
+          onRevealed={handleRevealed}
         />
       )}
     </div>
   )
 }
+
