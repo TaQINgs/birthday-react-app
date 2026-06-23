@@ -69,7 +69,11 @@ export default function FireworksPage({ onComplete }) {
 
       explode() {
         this.exploded = true
-        const count = 100 + Math.floor(Math.random() * 80)
+        const isMobile = window.innerWidth < 768
+
+        const count = isMobile
+          ? 50 + Math.floor(Math.random() * 30)
+          : 100 + Math.floor(Math.random() * 80)
         // const count = Math.random() < 0.3
         //   ? 180
         //   : 80 + Math.floor(Math.random() * 40)
@@ -111,7 +115,11 @@ export default function FireworksPage({ onComplete }) {
 
     // delays.forEach(d => fireworks.push(new Firework(d)))
 
-    for (let i = 0; i < 30; i++) {
+    const isMobile = window.innerWidth < 768
+
+    const totalFireworks = isMobile ? 15 : 30
+
+    for (let i = 0; i < totalFireworks; i++) {
       fireworks.push(new Firework(i * 10))
     }
 
@@ -222,7 +230,7 @@ export default function FireworksPage({ onComplete }) {
                   '--delay': `${i * 0.08}s`,
                 }}
               >
-                <img src={src} alt="" />
+                <img src={src} alt="" loading='lazy' />
               </div>
             )
           })}

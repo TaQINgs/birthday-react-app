@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { CONFIG } from '../config'
 
 function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
@@ -13,7 +14,7 @@ function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
       title={unlocked ? photo.caption : 'Klik untuk buka foto! 💖'}
     >
       <div className="photo-card-img-wrapper">
-        <img src={photo.src} alt={photo.caption} className="photo-card-img-blur" draggable={false} />
+        <img src={photo.src} alt={photo.caption} className="photo-card-img-blur" draggable={false} loading='lazy' />
         {!unlocked && (
           <div className={`photo-card-lock-overlay ${unlocking ? 'lock-overlay--unlocking' : ''}`}>
             <span className="lock-icon">{unlocking ? '🔓' : '🔒'}</span>
@@ -33,6 +34,21 @@ function ScratchModal({ photo, onClose, onRevealed }) {
   const lastY = useRef(0)
   const [isFullyRevealed, setIsFullyRevealed] = useState(false)
   const hasNotified = useRef(false)
+  const lastCheckRef = useRef(0)
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleEsc)
+
+    return () => {
+      window.removeEventListener('keydown', handleEsc)
+    }
+  }, [onClose])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -84,6 +100,18 @@ function ScratchModal({ photo, onClose, onRevealed }) {
     }
   }, [])
 
+  // Scroll lock effect targeting only the actual scroll container (.letter-page)
+  useEffect(() => {
+    const scrollContainer = document.querySelector('.letter-page')
+    if (!scrollContainer) return
+
+    scrollContainer.classList.add('scroll-locked')
+
+    return () => {
+      scrollContainer.classList.remove('scroll-locked')
+    }
+  }, [])
+
   // Notify parent once when fully revealed
   useEffect(() => {
     if (isFullyRevealed && !hasNotified.current) {
@@ -132,7 +160,12 @@ function ScratchModal({ photo, onClose, onRevealed }) {
     ctx.lineTo(x2, y2)
     ctx.stroke()
 
-    checkProgress()
+    const now = Date.now()
+
+    if (now - lastCheckRef.current > 100) {
+      checkProgress()
+      lastCheckRef.current = now
+    }
   }
 
   const checkProgress = () => {
@@ -190,14 +223,14 @@ function ScratchModal({ photo, onClose, onRevealed }) {
     isDrawing.current = false
   }
 
-  return (
+  return createPortal(
     <div className="scratch-modal-overlay" onClick={onClose}>
       <div className="scratch-modal-card" onClick={(e) => e.stopPropagation()}>
         <button className="scratch-close-btn" onClick={onClose} aria-label="Tutup">
           &times;
         </button>
         <div className="scratch-photo-wrapper">
-          <img src={photo.src} alt={photo.caption} draggable={false} />
+          <img src={photo.src} alt={photo.caption} draggable={false} loading='lazy' />
           {!isFullyRevealed && (
             <canvas
               ref={canvasRef}
@@ -217,7 +250,8 @@ function ScratchModal({ photo, onClose, onRevealed }) {
           <div className="scratch-success-badge">Revealed! ❤️</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -229,6 +263,18 @@ export default function LetterPage() {
   const [revealedIndices, setRevealedIndices] = useState(new Set())
   // Track which photo index is currently playing the unlock animation
   const [unlockingIndex, setUnlockingIndex] = useState(null)
+
+  const unlockTimeoutRef = useRef(null)
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    return () => {
+      if (unlockTimeoutRef.current) {
+        clearTimeout(unlockTimeoutRef.current)
+      }
+    }
+  }, [])
+
   const fullText = CONFIG.LOVE_LETTER
   const indexRef = useRef(0)
 
@@ -255,8 +301,11 @@ export default function LetterPage() {
     // If the photo was scratched to completion, play the unlock animation
     if (wasRevealed) {
       setUnlockingIndex(closingIndex)
-      // After the animation finishes (~1.2s), clear the unlocking state
-      setTimeout(() => {
+      
+      if (unlockTimeoutRef.current) {
+        clearTimeout(unlockTimeoutRef.current)
+      }
+      unlockTimeoutRef.current = setTimeout(() => {
         setUnlockingIndex(null)
       }, 1200)
     }
@@ -277,6 +326,7 @@ export default function LetterPage() {
           src="/flower_bouquet.png"
           alt="Buket Bunga"
           className="flower-bouquet"
+          loading='lazy'
         />
 
         {/* Letter Paper */}
@@ -330,4 +380,3 @@ export default function LetterPage() {
     </div>
   )
 }
-

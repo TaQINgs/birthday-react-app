@@ -50,6 +50,11 @@ export default function HeartCanvas() {
     }
 
     function animate() {
+      if (document.hidden) {
+        animationId = requestAnimationFrame(animate)
+        return
+      }
+
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       // Spawn new
