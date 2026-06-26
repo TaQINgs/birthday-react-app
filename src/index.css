@@ -51,6 +51,346 @@ body {
 }
 
 /* ============================================
+   OPENING SCREENS — SHARED
+   ============================================ */
+
+/* Star particles — shared by both Loading and Welcome screens.
+   10 DOM elements with CSS-only opacity animation.
+   Positioned absolutely with staggered delays. */
+.opening-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.opening-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(255, 179, 193, 0.45);
+  animation: starTwinkle 3s ease-in-out infinite;
+  animation-delay: calc(var(--star-index) * 0.4s);
+  will-change: opacity;
+}
+
+/* Position each star via nth-child — no JS randomization */
+.opening-star:nth-child(1) {
+  top: 8%;
+  left: 15%;
+}
+
+.opening-star:nth-child(2) {
+  top: 18%;
+  left: 78%;
+  width: 3px;
+  height: 3px;
+}
+
+.opening-star:nth-child(3) {
+  top: 32%;
+  left: 45%;
+}
+
+.opening-star:nth-child(4) {
+  top: 12%;
+  left: 62%;
+  width: 1.5px;
+  height: 1.5px;
+}
+
+.opening-star:nth-child(5) {
+  top: 55%;
+  left: 22%;
+  width: 2.5px;
+  height: 2.5px;
+}
+
+.opening-star:nth-child(6) {
+  top: 72%;
+  left: 85%;
+}
+
+.opening-star:nth-child(7) {
+  top: 45%;
+  left: 90%;
+  width: 1.5px;
+  height: 1.5px;
+}
+
+.opening-star:nth-child(8) {
+  top: 82%;
+  left: 35%;
+  width: 2.5px;
+  height: 2.5px;
+}
+
+.opening-star:nth-child(9) {
+  top: 65%;
+  left: 55%;
+}
+
+.opening-star:nth-child(10) {
+  top: 90%;
+  left: 12%;
+  width: 3px;
+  height: 3px;
+}
+
+@keyframes starTwinkle {
+
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* ============================================
+   LOADING SCREEN
+   ============================================ */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 501;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: radial-gradient(ellipse at top, #4a0e2a 0%, #2d0a1e 40%, #1a0512 100%);
+  overflow: hidden;
+  opacity: 1;
+  /* transition: opacity 2s ease-in-out; */
+  transition: opacity 2000ms cubic-bezier(0.33, 0, 0.67, 1);
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.loading-screen--fade-out {
+  opacity: 0;
+}
+
+.loading-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+/* Gold "Z" monogram */
+.loading-monogram {
+  font-family: var(--font-heading);
+  font-size: clamp(6rem, 20vw, 10rem);
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold), #ffd166, var(--gold), var(--gold-dark));
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 30px rgba(255, 183, 3, 0.3));
+  animation: monogramShimmer 4s ease-in-out infinite;
+  user-select: none;
+}
+
+@keyframes monogramShimmer {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* "Loading..." text */
+.loading-text {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: var(--rose-pale);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+/* Progress bar */
+.loading-progress-track {
+  width: clamp(180px, 50vw, 260px);
+  height: 3px;
+  background: rgba(255, 179, 193, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loading-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dark), var(--gold), #ffd166);
+  border-radius: 2px;
+  transition: width 80ms linear;
+  box-shadow: 0 0 8px rgba(255, 183, 3, 0.35);
+}
+
+/* Percentage text */
+.loading-percent {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 300;
+  color: var(--rose-pale);
+  letter-spacing: 0.1em;
+  opacity: 0.5;
+}
+
+/* ============================================
+   WELCOME SCREEN
+   ============================================ */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: radial-gradient(ellipse at top, #4a0e2a 0%, #2d0a1e 40%, #1a0512 100%);
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  opacity: 0;
+  transition: opacity 3.7s ease-in-out;
+}
+
+.welcome-screen--fade-in {
+  opacity: 1;
+
+}
+
+.welcome-screen:focus {
+  outline: none;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 2rem;
+  max-width: 90vw;
+}
+
+
+/* "YOU ARE CORDIALLY INVITED" */
+.welcome-subtitle {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--rose-pale);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+/* "A Little Surprise" */
+.welcome-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  background: linear-gradient(135deg, var(--gold-dark), var(--gold), #ffd166, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 20px rgba(255, 183, 3, 0.25));
+}
+
+/* "Made With Love" */
+.welcome-made-with {
+  font-family: var(--font-heading);
+  font-size: clamp(1.2rem, 5vw, 2rem);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--gold);
+  text-shadow: 0 0 15px rgba(255, 183, 3, 0.25);
+}
+
+/* Heart divider */
+.welcome-heart-divider {
+  font-size: 1.2rem;
+  color: var(--rose-mid);
+  text-shadow: 0 0 10px rgba(255, 77, 109, 0.3);
+  margin: 0.3rem 0;
+}
+
+/* Tap area */
+.welcome-tap-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+/* Tap icon bounce */
+.welcome-tap-icon {
+  font-size: 1.6rem;
+  animation: tapBounce 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 183, 3, 0.25));
+}
+
+@keyframes tapBounce {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* "TAP ANYWHERE TO BEGIN" */
+.welcome-tap-text {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 300;
+  color: var(--rose-pale);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: tapPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes tapPulse {
+
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* ============================================
    HEART CANVAS BACKGROUND
    ============================================ */
 .heart-canvas {
@@ -80,36 +420,37 @@ body {
    PAGE TRANSITIONS
    ============================================ */
 .page-enter {
-  animation: pageEnter 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: pageEnter 0.8s ease-in-out forwards;
 }
 
 .page-exit {
-  animation: pageExit 0.8s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+  animation: pageExit 0.8s ease-in-out forwards;
 }
 
 @keyframes pageEnter {
   from {
     opacity: 0;
-    transform: scale(1.05) translateY(20px);
+    transform: scale(1.005);
   }
 
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: scale(1);
   }
 }
 
 @keyframes pageExit {
   from {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: scale(1);
   }
 
   to {
     opacity: 0;
-    transform: scale(0.95) translateY(-20px);
+    transform: scale(0.995);
   }
 }
+
 
 /* ============================================
    LOCK SCREEN
@@ -121,8 +462,10 @@ body {
   justify-content: center;
   width: 100%;
   max-width: 400px;
+  max-height: 100dvh;
   padding: 2rem 1.5rem;
   gap: 1.5rem;
+  overflow: hidden;
   animation: pageEnter 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -136,7 +479,7 @@ body {
 .heart-lock {
   font-size: 5rem;
   animation: heartPulse 1.5s ease-in-out infinite;
-  filter: drop-shadow(0 0 20px rgba(255, 77, 109, 0.8)) drop-shadow(0 0 40px rgba(255, 77, 109, 0.4));
+  text-shadow: 0 0 20px rgba(255, 77, 109, 0.8), 0 0 40px rgba(255, 77, 109, 0.4);
   cursor: default;
   user-select: none;
 }
@@ -332,6 +675,114 @@ body {
 .key-btn.clear {
   font-size: 0.85rem;
   letter-spacing: 0.05em;
+}
+
+/* Responsive media height queries for Lock Screen */
+@media (max-height: 800px) and (min-height: 651px) {
+  .lock-screen {
+    gap: 1rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .heart-lock {
+    font-size: 4rem;
+  }
+
+  .lock-title {
+    font-size: 1.3rem;
+  }
+
+  .passcode-box {
+    width: 48px;
+    height: 48px;
+  }
+
+  .keypad {
+    max-width: 240px;
+    gap: 0.5rem;
+  }
+
+  .key-btn {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-height: 650px) and (min-height: 571px) {
+  .lock-screen {
+    gap: 0.5rem;
+    padding: 1rem 1rem;
+  }
+
+  .heart-lock {
+    font-size: 3rem;
+  }
+
+  .lock-title {
+    font-size: 1.1rem;
+  }
+
+  .passcode-box {
+    width: 40px;
+    height: 40px;
+  }
+
+  .keypad {
+    max-width: 200px;
+    gap: 0.4rem;
+  }
+
+  .key-btn {
+    font-size: 1.1rem;
+    aspect-ratio: auto;
+    height: 52px;
+  }
+}
+
+/* Ultra-small viewports: iPhone SE, Android 360x640 */
+@media (max-height: 570px) {
+  .lock-screen {
+    gap: 0.3rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .heart-lock {
+    font-size: 2.5rem;
+  }
+
+  .lock-title {
+    font-size: 1rem;
+  }
+
+  .passcode-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .passcode-dot {
+    width: 12px;
+    height: 12px;
+  }
+
+  .passcode-display {
+    gap: 0.6rem;
+  }
+
+  .status-message {
+    min-height: 22px;
+    font-size: 0.95rem;
+  }
+
+  .keypad {
+    max-width: 180px;
+    gap: 0.3rem;
+  }
+
+  .key-btn {
+    font-size: 1rem;
+    aspect-ratio: auto;
+    height: 42px;
+  }
 }
 
 /* ============================================
@@ -734,14 +1185,13 @@ body {
   }
 }
 
-/* SVG Envelope styles */
 .envelope-svg {
-  filter: drop-shadow(0 15px 40px rgba(255, 77, 109, 0.5)) drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 8px 16px rgba(255, 77, 109, 0.35));
   transition: filter 0.3s ease;
 }
 
 .envelope-wrapper:hover .envelope-svg {
-  filter: drop-shadow(0 20px 50px rgba(255, 77, 109, 0.7)) drop-shadow(0 5px 20px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 12px 24px rgba(255, 77, 109, 0.45));
 }
 
 .envelope-hint {
@@ -1326,7 +1776,7 @@ body {
   position: fixed;
   top: max(1rem, env(safe-area-inset-top));
   right: max(1rem, env(safe-area-inset-right));
-  z-index: 50;
+  z-index: 250;
   background: var(--glass-bg);
   border: 1.5px solid var(--glass-border);
   backdrop-filter: blur(16px);
@@ -1346,6 +1796,29 @@ body {
 .music-btn:hover {
   transform: scale(1.1);
   background: rgba(255, 77, 109, 0.2);
+}
+
+.music-btn:active {
+  transform: scale(0.92);
+}
+
+/* Playing state — subtle glowing border pulse */
+.music-btn--playing {
+  border-color: var(--rose-mid);
+  box-shadow: 0 0 12px rgba(255, 77, 109, 0.4), 0 4px 15px rgba(0, 0, 0, 0.3);
+  animation: musicBtnPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes musicBtnPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(255, 77, 109, 0.3), 0 4px 15px rgba(0, 0, 0, 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 20px rgba(255, 77, 109, 0.6), 0 4px 15px rgba(0, 0, 0, 0.3);
+  }
 }
 
 /* ============================================
@@ -1431,5 +1904,134 @@ body {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Music icon animation when playing */
+.music-icon-spin {
+  display: inline-block;
+  animation: spinSlow 4s linear infinite;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================
+   MOBILE PERFORMANCE OPTIMIZATIONS
+   Remove expensive effects on mobile for 60fps
+   ============================================ */
+@media (max-width: 768px) {
+
+  /* --- Lock Screen: remove backdrop-filter from 16 elements --- */
+  .passcode-box {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .key-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  /* --- Heart pulse: transform-only, no animated filter --- */
+  .heart-lock {
+    text-shadow: 0 0 15px rgba(255, 77, 109, 0.6);
+    animation: heartPulseLite 1.5s ease-in-out infinite;
+  }
+
+  @keyframes heartPulseLite {
+
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    50% {
+      transform: scale(1.12);
+    }
+  }
+
+  /* --- Cake Page: simplified glow (2 layers, low blur) --- */
+  .glow-love {
+    text-shadow:
+      0 0 5px #fff,
+      0 0 15px #ff0055;
+    animation: glowPulseLite 2.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes glowPulseLite {
+    from {
+      text-shadow:
+        0 0 5px #fff,
+        0 0 15px #ff0055;
+    }
+
+    to {
+      text-shadow:
+        0 0 8px #fff,
+        0 0 20px #ff4d6d;
+    }
+  }
+
+  /* --- Letter Page: opaque background, no backdrop-filter --- */
+  .letter-page {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: radial-gradient(ellipse at center, rgba(45, 10, 30, 0.97) 0%, rgba(26, 5, 18, 1) 100%);
+  }
+
+  /* --- Flower bouquet: remove animated filter --- */
+  .flower-bouquet {
+    filter: none;
+  }
+
+  /* --- Music button: no backdrop-filter --- */
+  .music-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(45, 10, 30, 0.7);
+  }
+
+  /* --- Scratch modal: simplified backdrop --- */
+  .scratch-modal-overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(15, 5, 10, 0.92);
+  }
+
+  /* --- Envelope: no filter animation --- */
+  .envelope-svg {
+    filter: none;
+  }
+
+  .envelope-wrapper:hover .envelope-svg {
+    filter: none;
+  }
+
+  /* --- GPU hints for animated elements --- */
+  .cake-wrapper {
+    will-change: transform;
+  }
+
+  .flame {
+    will-change: transform;
+  }
+
+  /* --- Contain layout for isolated sections --- */
+  .cake-page {
+    contain: layout style;
+  }
+
+  .lock-screen {
+    contain: layout style;
   }
 }

@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { CONFIG } from '../config'
 
 // Heart shape positions (normalized -1..1, then scaled)
 function getHeartPoints(n) {
   const points = []
-  // for (let i = 0; i < n; i++) {
   for (let i = 0; i < n * 1.2; i++) {
     const t = (i / n) * 2 * Math.PI
     const x = 16 * Math.pow(Math.sin(t), 3)
@@ -72,16 +71,14 @@ export default function FireworksPage({ onComplete }) {
         const isMobile = window.innerWidth < 768
 
         const count = isMobile
-          ? 50 + Math.floor(Math.random() * 30)
+          ? 30 + Math.floor(Math.random() * 20)
           : 100 + Math.floor(Math.random() * 80)
-        // const count = Math.random() < 0.3
-        //   ? 180
-        //   : 80 + Math.floor(Math.random() * 40)
         for (let i = 0; i < count; i++) {
           const angle = (i / count) * Math.PI * 2
           const speed = Math.random() * 5 + 2
           particles.push({
-            x: this.x, y: this.y,
+            x: this.x,
+            y: this.y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
             alpha: 1,
@@ -93,31 +90,21 @@ export default function FireworksPage({ onComplete }) {
 
       draw() {
         if (this.age < this.delay || this.exploded) return
+        
+        ctx.fillStyle = this.color
         this.trail.forEach((t, i) => {
           const alpha = (i / this.trail.length) * 0.8
-          ctx.save()
           ctx.globalAlpha = alpha
-          ctx.fillStyle = this.color
           ctx.beginPath()
           ctx.arc(t.x, t.y, 3, 0, Math.PI * 2)
           ctx.fill()
-          ctx.restore()
         })
+        ctx.globalAlpha = 1.0
       }
     }
 
-    // Launch fireworks in waves
-    const delays = []
-
-    // for (let i = 0; i < 20; i++) {
-    //   delays.push(i * 15)
-    // }
-
-    // delays.forEach(d => fireworks.push(new Firework(d)))
-
     const isMobile = window.innerWidth < 768
-
-    const totalFireworks = isMobile ? 15 : 30
+    const totalFireworks = isMobile ? 10 : 30
 
     for (let i = 0; i < totalFireworks; i++) {
       fireworks.push(new Firework(i * 10))
@@ -133,13 +120,14 @@ export default function FireworksPage({ onComplete }) {
       // Update & draw fireworks
       let activeCount = 0
       fireworks.forEach(fw => {
-        const exploded = fw.update()
+        fw.update()
         fw.draw()
         if (!fw.exploded) activeCount++
       })
 
-      // Update & draw particles
-      for (let i = particles.length - 1; i >= 0; i--) {
+      // Update & draw particles — swap-and-pop for O(1) removal
+      let len = particles.length
+      for (let i = len - 1; i >= 0; i--) {
         const p = particles[i]
         p.x += p.vx
         p.y += p.vy
@@ -147,16 +135,20 @@ export default function FireworksPage({ onComplete }) {
         p.vx *= 0.98
         p.alpha -= 0.018
 
-        if (p.alpha <= 0) { particles.splice(i, 1); continue }
+        if (p.alpha <= 0) {
+          // Swap with last element and pop — O(1) instead of O(n) splice
+          particles[i] = particles[particles.length - 1]
+          particles.pop()
+          continue
+        }
 
-        ctx.save()
         ctx.globalAlpha = p.alpha
         ctx.fillStyle = p.color
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
         ctx.fill()
-        ctx.restore()
       }
+      ctx.globalAlpha = 1.0
 
       // When all fireworks exploded and particles fading
       if (!allExploded && activeCount === 0 && fireworks.every(f => f.exploded)) {
@@ -187,18 +179,14 @@ export default function FireworksPage({ onComplete }) {
     }
   }, [animDone, onComplete])
 
-  const heartPoints = getHeartPoints(photos.length)
-  // const scale = Math.min(window.innerWidth, window.innerHeight) * 0.02
-  const screenWidth = window.innerWidth
+  const heartPoints = useMemo(() => getHeartPoints(photos.length), [photos.length])
 
-  const scale =
-    screenWidth < 768
+  const scale = useMemo(() => {
+    const sw = window.innerWidth
+    return sw < 768
       ? 0.019 * Math.min(window.innerWidth, window.innerHeight)
-      : screenWidth < 1024
-        ? 0.01 * Math.min(window.innerWidth, window.innerHeight)
-        : 0.01 * Math.min(window.innerWidth, window.innerHeight)
-  const cx = 50, cy = 50 // percent
-
+      : 0.01 * Math.min(window.innerWidth, window.innerHeight)
+  }, [])
 
   return (
     <div className="fireworks-page">
@@ -211,7 +199,6 @@ export default function FireworksPage({ onComplete }) {
         <div className="heart-photo-container">
           {showHeart && photos.map((src, i) => {
             const pt = heartPoints[i]
-            // const size = 36 + (i % 3) * 8
             const size =
               photos.length > 40
                 ? 24

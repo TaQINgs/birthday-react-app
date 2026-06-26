@@ -1,94 +1,117 @@
 import { useEffect, useRef } from 'react'
 
-export default function HeartCanvas() {
+export default function HeartCanvas({ visible = true }) {
   const canvasRef = useRef(null)
+  const stateRef = useRef({
+    animId: null,
+    particles: [],
+    running: false,
+  })
+
+  // Store visible in a ref so the animation loop can read it without re-creating
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
 
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
-    let animationId
-    let particles = []
+    const state = stateRef.current
+
+    const isMobile = window.innerWidth < 768
+    const maxParticles = isMobile ? 18 : 75
 
     function resize() {
       canvas.width = window.innerWidth
       canvas.height = window.innerHeight
     }
 
-    function heartPath(ctx, x, y, size) {
-      ctx.save()
-      ctx.translate(x, y)
+    function drawHeart(size) {
       ctx.beginPath()
       ctx.moveTo(0, -size * 0.3)
       ctx.bezierCurveTo(size * 0.5, -size, size, -size * 0.3, 0, size * 0.5)
       ctx.bezierCurveTo(-size, -size * 0.3, -size * 0.5, -size, 0, -size * 0.3)
-      ctx.restore()
+      ctx.fill()
     }
 
-    function createParticle() {
+    function initParticle(p = {}) {
       const size = Math.random() * 14 + 5
-      return {
-        x: Math.random() * canvas.width,
-        y: canvas.height + size * 2,
-        size,
-        speed: Math.random() * 1.5 + 0.5,
-        opacity: Math.random() * 0.5 + 0.2,
-        sway: Math.random() * Math.PI * 2,
-        swaySpeed: Math.random() * 0.02 + 0.005,
-        swayAmp: Math.random() * 40 + 15,
-        rotation: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.03,
-        hue: Math.random() > 0.5 ? 345 : 355,
-        sat: Math.floor(Math.random() * 30 + 70),
-      }
+      p.size = size
+      p.x = Math.random() * canvas.width
+      p.y = canvas.height + size * 2
+      p.speed = Math.random() * 1.5 + 0.5
+      p.opacity = Math.random() * 0.5 + 0.2
+      p.sway = Math.random() * Math.PI * 2
+      p.swaySpeed = Math.random() * 0.02 + 0.005
+      p.swayAmp = Math.random() * 40 + 15
+      p.rotation = Math.random() * Math.PI * 2
+      p.rotSpeed = (Math.random() - 0.5) * 0.03
+      p.hue = Math.random() > 0.5 ? 345 : 355
+      p.sat = Math.floor(Math.random() * 30 + 70)
+      return p
     }
 
-    // Spawn particles spread across full height initially
-    for (let i = 0; i < 60; i++) {
-      const p = createParticle()
+    // CRITICAL FIX: resize FIRST so canvas.width/height have real values
+    // before any particle positions are calculated
+    resize()
+
+    // Now spawn particles — canvas dimensions are valid
+    state.particles.length = 0
+    for (let i = 0; i < maxParticles; i++) {
+      const p = initParticle()
       p.y = Math.random() * canvas.height
-      particles.push(p)
+      state.particles.push(p)
     }
 
     function animate() {
+      // If not visible, clear canvas and keep polling at low rate
+      if (!visibleRef.current) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        state.animId = requestAnimationFrame(animate)
+        return
+      }
+
       if (document.hidden) {
-        animationId = requestAnimationFrame(animate)
+        state.animId = requestAnimationFrame(animate)
         return
       }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-      // Spawn new
-      if (particles.length < 80) particles.push(createParticle())
-
-      particles = particles.filter(p => p.y > -p.size * 4)
-
-      particles.forEach(p => {
+      const particles = state.particles
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]
         p.y -= p.speed
         p.sway += p.swaySpeed
         p.rotation += p.rotSpeed
+
+        if (p.y < -p.size * 4) {
+          initParticle(p)
+        }
+
         const swayX = Math.sin(p.sway) * p.swayAmp * 0.05
 
         ctx.save()
         ctx.translate(p.x + swayX, p.y)
         ctx.rotate(p.rotation)
         ctx.globalAlpha = p.opacity
-
-        heartPath(ctx, 0, 0, p.size)
         ctx.fillStyle = `hsl(${p.hue}, ${p.sat}%, 65%)`
-        ctx.fill()
-
+        drawHeart(p.size)
         ctx.restore()
-      })
+      }
 
-      animationId = requestAnimationFrame(animate)
+      state.animId = requestAnimationFrame(animate)
     }
 
-    resize()
+    state.running = true
     animate()
     window.addEventListener('resize', resize)
 
     return () => {
-      cancelAnimationFrame(animationId)
+      state.running = false
+      if (state.animId) {
+        cancelAnimationFrame(state.animId)
+        state.animId = null
+      }
       window.removeEventListener('resize', resize)
     }
   }, [])

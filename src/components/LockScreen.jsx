@@ -8,6 +8,8 @@ const KEYS = [
   ['C', '0', '⌫'],
 ]
 
+const FLAT_KEYS = KEYS.flat()
+
 export default function LockScreen({ onUnlock }) {
   const [input, setInput] = useState('')
   const [status, setStatus] = useState('idle') // idle | error | success
@@ -83,7 +85,7 @@ export default function LockScreen({ onUnlock }) {
 
       {/* Keypad */}
       <div className="keypad">
-        {KEYS.flat().map((key) => (
+        {FLAT_KEYS.map((key) => (
           <button
             key={key}
             className={`key-btn ${key === '⌫' ? 'delete' : ''} ${key === 'C' ? 'clear' : ''}`}

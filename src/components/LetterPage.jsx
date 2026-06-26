@@ -1,8 +1,14 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { CONFIG } from '../config'
 
-function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
+const PhotoCard = memo(function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
+  const handleClick = () => {
+    if (onClick) {
+      onClick(index)
+    }
+  }
+
   return (
     <div
       className={`photo-card ${unlocked ? 'photo-card--unlocked' : ''} ${unlocking ? 'photo-card--unlocking' : ''}`}
@@ -10,7 +16,7 @@ function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
         transform: `rotate(${(index % 2 === 0 ? 1 : -1) * (index * 1.5 + 1.5)}deg)`,
         animationDelay: `${index * 0.15}s`,
       }}
-      onClick={unlocked ? undefined : onClick}
+      onClick={unlocked ? undefined : handleClick}
       title={unlocked ? photo.caption : 'Klik untuk buka foto! 💖'}
     >
       <div className="photo-card-img-wrapper">
@@ -25,7 +31,7 @@ function PhotoCard({ photo, index, onClick, unlocked, unlocking }) {
       <div className="photo-card-caption">{photo.caption}</div>
     </div>
   )
-}
+})
 
 function ScratchModal({ photo, onClose, onRevealed }) {
   const canvasRef = useRef(null)
@@ -255,6 +261,38 @@ function ScratchModal({ photo, onClose, onRevealed }) {
   )
 }
 
+// Memoized typing letter component — isolates re-renders to just the text area
+const TypingLetter = memo(function TypingLetter({ displayedText, showSig }) {
+  return (
+    <div className="letter-paper">
+      <div className="letter-paper-lines" />
+      <h2 className="letter-title">💌 Surat Untukmu</h2>
+      <div className="letter-body">
+        {displayedText}
+        {!showSig && <span className="letter-cursor" />}
+      </div>
+      <p className={`letter-signature ${showSig ? 'visible' : ''}`}>
+        — Dengan sepenuh cinta ❤️
+      </p>
+    </div>
+  )
+})
+
+// Memoized YouTube section — never re-renders
+const YouTubeSection = memo(function YouTubeSection() {
+  return (
+    <div className="youtube-section">
+      <div className="yt-label">🎵 Lagu Kita</div>
+      <iframe
+        src={CONFIG.YOUTUBE_URL}
+        title="Song for you"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    </div>
+  )
+})
+
 export default function LetterPage() {
   const [displayedText, setDisplayedText] = useState('')
   const [showSig, setShowSig] = useState(false)
@@ -279,7 +317,7 @@ export default function LetterPage() {
   const indexRef = useRef(0)
 
   useEffect(() => {
-    const speed = 30 // ms per character
+    const speed = 50 // ms per character (50ms reduces re-renders vs 30ms)
     const timer = setInterval(() => {
       if (indexRef.current < fullText.length) {
         setDisplayedText(fullText.slice(0, indexRef.current + 1))
@@ -292,7 +330,7 @@ export default function LetterPage() {
     return () => clearInterval(timer)
   }, [])
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     const closingIndex = activePhotoIndex
     const wasRevealed = revealedIndices.has(closingIndex)
 
@@ -309,13 +347,17 @@ export default function LetterPage() {
         setUnlockingIndex(null)
       }, 1200)
     }
-  }
+  }, [activePhotoIndex, revealedIndices])
 
-  const handleRevealed = () => {
+  const handleRevealed = useCallback(() => {
     if (activePhotoIndex !== null) {
       setRevealedIndices(prev => new Set(prev).add(activePhotoIndex))
     }
-  }
+  }, [activePhotoIndex])
+
+  const handlePhotoClick = useCallback((index) => {
+    setActivePhotoIndex(index)
+  }, [])
 
   return (
     <div className={`letter-page ${showSig ? 'typing-done' : ''}`}>
@@ -329,29 +371,11 @@ export default function LetterPage() {
           loading='lazy'
         />
 
-        {/* Letter Paper */}
-        <div className="letter-paper">
-          <div className="letter-paper-lines" />
-          <h2 className="letter-title">💌 Surat Untukmu</h2>
-          <div className="letter-body">
-            {displayedText}
-            {!showSig && <span className="letter-cursor" />}
-          </div>
-          <p className={`letter-signature ${showSig ? 'visible' : ''}`}>
-            — Dengan sepenuh cinta ❤️
-          </p>
-        </div>
+        {/* Letter Paper — memoized, only re-renders when text changes */}
+        <TypingLetter displayedText={displayedText} showSig={showSig} />
 
-        {/* YouTube Embed */}
-        <div className="youtube-section">
-          <div className="yt-label">🎵 Lagu Kita</div>
-          <iframe
-            src={CONFIG.YOUTUBE_URL}
-            title="Song for you"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        {/* YouTube Embed — memoized, never re-renders */}
+        <YouTubeSection />
 
         {/* Photo Cards */}
         <div className="photo-cards-row">
@@ -362,7 +386,7 @@ export default function LetterPage() {
               index={i}
               unlocked={revealedIndices.has(i) && unlockingIndex !== i}
               unlocking={unlockingIndex === i}
-              onClick={() => setActivePhotoIndex(i)}
+              onClick={handlePhotoClick}
             />
           ))}
         </div>

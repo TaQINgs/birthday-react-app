@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, memo } from 'react'
 import { CONFIG } from '../config'
 
 const CANDLE_COLORS = ['#ff6b9d', '#ffd93d', '#6bcb77', '#4d96ff', '#ff6b6b', '#c77dff', '#ff9f43', '#ff4d6d']
 
-function Candle({ color, isOut, rotateOffset = 0 }) {
+const Candle = memo(function Candle({ color, isOut, rotateOffset = 0 }) {
   return (
     <div className="candle">
       <div 
@@ -24,9 +24,9 @@ function Candle({ color, isOut, rotateOffset = 0 }) {
       />
     </div>
   )
-}
+})
 
-export default function CakePage({ onCakeClick }) {
+export default memo(function CakePage({ onCakeClick }) {
   const [candlesOut, setCandlesOut] = useState(false)
 
   const handleClick = () => {
@@ -99,5 +99,5 @@ export default function CakePage({ onCakeClick }) {
       </div>
     </div>
   )
-}
+})
 
