@@ -339,7 +339,7 @@ export default function LetterPage() {
     // If the photo was scratched to completion, play the unlock animation
     if (wasRevealed) {
       setUnlockingIndex(closingIndex)
-      
+
       if (unlockTimeoutRef.current) {
         clearTimeout(unlockTimeoutRef.current)
       }
@@ -365,7 +365,7 @@ export default function LetterPage() {
 
         {/* Flower Bouquet */}
         <img
-          src="/flower_bouquet.png"
+          src="/flower_bouquet.avif"
           alt="Buket Bunga"
           className="flower-bouquet"
           loading='lazy'

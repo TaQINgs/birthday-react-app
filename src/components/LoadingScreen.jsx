@@ -143,7 +143,7 @@ export default function LoadingScreen({ onComplete, fadeOut = false }) {
       {/* Center content */}
       <div className="loading-content">
         {/* Gold monogram */}
-        <div className="loading-monogram">Z</div>
+        <div className="loading-monogram">A</div>
 
         {/* Loading text */}
         <div className="loading-text">Loading...</div>
